@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zishu Voice - AI Voice Studio and Voice Cloning</title>
+<meta name="description" content="Write text, choose a voice, generate natural AI speech. Clone your own voice with a short sample.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:#F3F7FF;color:#172B4D;min-height:100vh}
+header{background:#fff;border-bottom:1px solid #DCE5F2;padding:14px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+.logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#2457E6,#16B8D4);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:20px}
+header h1{font-size:20px}header h1 span{color:#2457E6}
+.pill{background:#E4ECFF;color:#2457E6;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;letter-spacing:.5px}
+main{max-width:560px;margin:0 auto;padding:22px 16px 50px}
+.hero{text-align:center;margin:14px 0 20px}
+.hero h2{font-size:30px;line-height:1.2}.hero h2 span{color:#2457E6}
+.hero p{color:#5A6B8C;margin-top:8px;font-size:15px}
+.card{background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(36,87,230,.10);padding:22px;margin-bottom:18px}
+.card h3{font-size:18px;margin-bottom:14px}
+label{font-size:13px;font-weight:700;color:#40557A;display:block;margin:14px 0 6px}
+textarea,select,input[type=text],input[type=password],input[type=file]{width:100%;background:#FAFCFF;border:1px solid #DCE5F2;border-radius:12px;padding:13px;font-size:15px;color:#172B4D;outline:none;font-family:inherit}
+textarea:focus,select:focus,input:focus{border-color:#2457E6;box-shadow:0 0 0 3px rgba(36,87,230,.15)}
+textarea{min-height:120px;resize:vertical}
+.count{text-align:right;font-size:12px;color:#8494B5;margin-top:5px}
+input[type=range]{width:100%;accent-color:#2457E6}
+.row{display:flex;justify-content:space-between;font-size:12px;color:#8494B5}
+.btn{width:100%;background:#2457E6;color:#fff;border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:800;cursor:pointer;margin-top:18px}
+.btn:disabled{opacity:.55}
+.btn.cyan{background:#16B8D4}
+.btn.ghost{background:#E4ECFF;color:#2457E6}
+.btn.danger{background:#FDECEC;color:#C62828}
+.note{font-size:13px;color:#5A6B8C;margin-top:10px;line-height:1.5}
+.err{background:#FDECEC;color:#B71C1C;border-radius:12px;padding:12px;font-size:14px;margin-top:14px;display:none}
+.ok{background:#E6F7EE;color:#137333;border-radius:12px;padding:12px;font-size:14px;margin-top:14px;display:none}
+audio{width:100%;margin-top:16px;display:none}
+#downloadBtn{display:none;text-align:center;text-decoration:none}
+.history-item{border-top:1px solid #EDF2FB;padding:12px 0;font-size:14px}
+.history-item audio{display:block;margin-top:8px}
+.consent{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;color:#40557A}
+.consent input{width:20px;height:20px;accent-color:#2457E6;flex:none}
+footer{text-align:center;color:#8494B5;font-size:13px;padding:10px 16px 34px;line-height:1.7}
+footer a{color:#2457E6;text-decoration:none;font-weight:700}
+#app{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Z</div>
+  <h1>Zishu <span>Voice</span></h1>
+  <span class="pill">AI VOICE STUDIO</span>
+</header>
+<main>
+  <div class="hero">
+    <h2>Write text, <span>voice ready</span></h2>
+    <p>Natural AI speech in Hindi, English and more. Clone your own voice with a short sample.</p>
+  </div>
+
+  <div class="card" id="pinCard">
+    <h3>Enter PIN</h3>
+    <p class="note">This studio uses paid AI credits, so it is PIN protected. Only the owner can generate voice.</p>
+    <label>Access PIN</label>
+    <input type="password" id="pin" inputmode="numeric" placeholder="Enter PIN">
+    <button class="btn" id="pinBtn">Unlock Studio</button>
+    <div class="err" id="pinErr"></div>
+  </div>
+
+  <div id="app">
+    <div class="card">
+      <h3>Text to Speech</h3>
+      <label>Your text (Hindi or English)</label>
+      <textarea id="text" maxlength="1000" placeholder="Namaste bhai, aaj ki video me hum ek nayi trick seekhenge..."></textarea>
+      <div class="count"><span id="count">0</span> / 1000 characters</div>
+      <label>Voice</label>
+      <select id="voice"><option value="">Loading voices...</option></select>
+      <label>Stability <span id="stabVal">0.50</span></label>
+      <input type="range" id="stability" min="0" max="1" step="0.05" value="0.5">
+      <div class="row"><span>More expressive</span><span>More stable</span></div>
+      <label>Similarity <span id="simVal">0.75</span></label>
+      <input type="range" id="similarity" min="0" max="1" step="0.05" value="0.75">
+      <div class="row"><span>Less similar</span><span>More similar</span></div>
+      <p class="note">Model: Eleven Multilingual v2. Every generation uses AI credits equal to the number of characters.</p>
+      <button class="btn" id="genBtn">Generate Voice</button>
+      <div class="err" id="genErr"></div>
+      <audio id="player" controls></audio>
+      <a class="btn cyan" id="downloadBtn" download="zishu-voice.mp3">Download MP3</a>
+    </div>
+
+    <div class="card">
+      <h3>Clone Your Voice</h3>
+      <p class="note">Upload a clear voice sample of 1 to 3 minutes (MP3 or WAV, up to 3 files). No background music, no other speakers.</p>
+      <label>Voice name</label>
+      <input type="text" id="cloneName" placeholder="Example: My Reel Voice">
+      <label>Voice sample files</label>
+      <input type="file" id="cloneFiles" accept="audio/*" multiple>
+      <label class="consent"><input type="checkbox" id="consent">
+        <span>This is my own voice or I have permission from the speaker to clone it.</span></label>
+      <button class="btn" id="cloneBtn">Create Voice Clone</button>
+      <div class="err" id="cloneErr"></div>
+      <div class="ok" id="cloneOk"></div>
+      <button class="btn danger" id="deleteBtn">Delete Selected Voice</button>
+      <p class="note">Delete only removes cloned voices from your account. Note: instant voice cloning may need a paid ElevenLabs plan.</p>
+    </div>
+
+    <div class="card">
+      <h3>History (this browser)</h3>
+      <div id="history"><p class="note">Generated clips will appear here.</p></div>
+    </div>
+  </div>
+</main>
+<footer>
+  Made by Zeeshan Anjum · @zissu.growth<br>
+  <a href="https://zissu-downloader.onrender.com">Zissu Downloader</a> ·
+  <a href="https://pixtools.onrender.com">PixTools</a>
+</footer>
+<script>
+const $=id=>document.getElementById(id);
+const show=(id,msg)=>{const e=$(id);e.textContent=msg;e.style.display=msg?'block':'none'};
+$('text').addEventListener('input',()=>$('count').textContent=$('text').value.length);
+$('stability').addEventListener('input',e=>$('stabVal').textContent=(+e.target.value).toFixed(2));
+$('similarity').addEventListener('input',e=>$('simVal').textContent=(+e.target.value).toFixed(2));
+
+async function loadVoices(selectId){
+  const r=await fetch('/api/voices'); const d=await r.json();
+  if(!r.ok) throw new Error(d.error||'Could not load voices');
+  const sel=$('voice'); sel.innerHTML='';
+  d.voices.forEach(v=>{
+    const o=document.createElement('option');
+    o.value=v.voice_id; o.textContent=v.name+(v.category?' ('+v.category+')':'');
+    sel.appendChild(o);
+  });
+  if(selectId) sel.value=selectId;
+}
+$('pinBtn').onclick=async()=>{
+  show('pinErr','');
+  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({pin:$('pin').value})});
+  const d=await r.json();
+  if(!r.ok){show('pinErr',d.error||'Wrong PIN');return}
+  $('pinCard').style.display='none'; $('app').style.display='block';
+  try{await loadVoices()}catch(e){show('genErr',e.message)}
+};
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('pinBtn').click()});
+
+let history=[];
+$('genBtn').onclick=async()=>{
+  show('genErr','');
+  const text=$('text').value.trim();
+  if(!text){show('genErr','Write some text first.');return}
+  if(!$('voice').value){show('genErr','Choose a voice.');return}
+  $('genBtn').disabled=true; $('genBtn').textContent='Generating...';
+  try{
+    const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text,voice_id:$('voice').value,
+        stability:+$('stability').value,similarity:+$('similarity').value})});
+    if(!r.ok){const d=await r.json();throw new Error(d.error||'Generation failed')}
+    const blob=await r.blob(); const url=URL.createObjectURL(blob);
+    $('player').src=url; $('player').style.display='block'; $('player').play();
+    const dl=$('downloadBtn'); dl.href=url; dl.style.display='block';
+    const name=$('voice').selectedOptions[0].textContent;
+    history.unshift({text:text.slice(0,80),name,url,time:new Date().toLocaleTimeString()});
+    renderHistory();
+  }catch(e){show('genErr',e.message)}
+  $('genBtn').disabled=false; $('genBtn').textContent='Generate Voice';
+};
+function renderHistory(){
+  $('history').innerHTML=history.map(h=>
+    `<div class="history-item"><b>${h.name}</b> · ${h.time}<br>${h.text}
+     <audio controls src="${h.url}"></audio></div>`).join('')
+    ||'<p class="note">Generated clips will appear here.</p>';
+}
+$('cloneBtn').onclick=async()=>{
+  show('cloneErr',''); show('cloneOk','');
+  const name=$('cloneName').value.trim(), files=$('cloneFiles').files;
+  if(!name){show('cloneErr','Give your voice a name.');return}
+  if(!files.length||files.length>3){show('cloneErr','Choose 1 to 3 audio files.');return}
+  if(!$('consent').checked){show('cloneErr','Please confirm this is your own voice or you have permission.');return}
+  const fd=new FormData(); fd.append('name',name);
+  for(const f of files) fd.append('files',f);
+  $('cloneBtn').disabled=true; $('cloneBtn').textContent='Creating clone...';
+  try{
+    const r=await fetch('/api/clone',{method:'POST',body:fd});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||'Clone failed');
+    show('cloneOk','Voice clone created. It is selected in the voice list above.');
+    await loadVoices(d.voice_id);
+  }catch(e){show('cloneErr',e.message)}
+  $('cloneBtn').disabled=false; $('cloneBtn').textContent='Create Voice Clone';
+};
+$('deleteBtn').onclick=async()=>{
+  if(!$('voice').value){show('cloneErr','Choose a voice first.');return}
+  if(!confirm('Delete selected voice from your ElevenLabs account?'))return;
+  const r=await fetch('/api/delete-voice',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({voice_id:$('voice').value})});
+  const d=await r.json();
+  if(!r.ok){show('cloneErr',d.error||'Delete failed');return}
+  show('cloneOk','Voice deleted.'); await loadVoices();
+};
+</script>
+</body>
+</html>

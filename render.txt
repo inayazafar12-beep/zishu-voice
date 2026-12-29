@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: zishu-voice
+    env: python
+    region: singapore
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ACCESS_PIN
+        sync: false
